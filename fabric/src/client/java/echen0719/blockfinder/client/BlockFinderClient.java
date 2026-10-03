@@ -34,6 +34,12 @@ public class BlockFinderClient implements ClientModInitializer {
 		GLFW.GLFW_KEY_V,
 		category
 	);
+	public static KeyMapping toggleRenderKey = new KeyMapping(
+		"key.blockfinder.togglerender",
+		InputConstants.Type.KEYSYM,
+		GLFW.GLFW_KEY_Z,
+		category
+	);
 
 	@Override
 	public void onInitializeClient() {
@@ -96,6 +102,8 @@ public class BlockFinderClient implements ClientModInitializer {
         		int playerChunkZ = playerPos.getZ() >> 4;
 
 				for (blockConfig config : menuScreen.getActivePool()) {
+					if (!config.renderEnabled) continue;
+					
 					List<BlockPos> positions = BlockScanner.foundBlocks.get(config.block);
         			if (positions == null) continue;
 
