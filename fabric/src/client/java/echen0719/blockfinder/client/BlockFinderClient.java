@@ -26,6 +26,7 @@ import echen0719.blockfinder.screens.blockConfig;
 public class BlockFinderClient implements ClientModInitializer {
 	public static menuScreen mainScreen;
 	public static boolean hudRegistered = false;
+	private static boolean renderingEnabled = true;
 
 	private static final String category = "key.categories.blockfinder";
 	public static KeyMapping scanKey = new KeyMapping(
@@ -58,11 +59,22 @@ public class BlockFinderClient implements ClientModInitializer {
 			category
 		));
 
+		toggleRenderKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.blockfinder.togglerender",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_Z,
+			category
+		));
+
 		// runs every tick or 20x/s
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (scanKey.consumeClick()) {
 				mainScreen = new menuScreen();
 				client.setScreen(mainScreen);
+			}
+
+			while (toggleRenderKey.consumeClick()) {
+				renderingEnabled = !renderingEnabled;
 			}
 
 			if (BlockScanner.autoRescan && BlockScanner.autoRescanReady && client.player != null &&
@@ -92,6 +104,7 @@ public class BlockFinderClient implements ClientModInitializer {
 		});
 
 		WorldRenderEvents.LAST.register(context -> { // runs every frame
+			if (!renderingEnabled) return;
 			Minecraft client = Minecraft.getInstance();
 
 			if (BlockScanner.foundBlocks != null) {

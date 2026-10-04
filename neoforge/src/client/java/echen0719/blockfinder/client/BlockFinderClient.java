@@ -35,12 +35,19 @@ public class BlockFinderClient {
 
 	public static menuScreen mainScreen;
 	public static boolean hudRegistered = false;
+	private static boolean renderingEnabled = true;
 
 	private static final String category = "key.categories.blockfinder";
 	public static KeyMapping scanKey = new KeyMapping(
 		"key.blockfinder.scan", 
 		InputConstants.Type.KEYSYM, 
 		GLFW.GLFW_KEY_V,
+		category
+	);
+	public static KeyMapping toggleRenderKey = new KeyMapping(
+		"key.blockfinder.togglerender",
+		InputConstants.Type.KEYSYM,
+		GLFW.GLFW_KEY_Z,
 		category
 	);
 
@@ -55,6 +62,7 @@ public class BlockFinderClient {
 
 	public void registerKeys(RegisterKeyMappingsEvent event) {
     	event.register(scanKey);
+		event.register(toggleRenderKey);
 	}
 
 	public void onInitializeClient(FMLClientSetupEvent event) {
@@ -73,6 +81,10 @@ public class BlockFinderClient {
 		while (scanKey.consumeClick()) {
 			mainScreen = new menuScreen();
 			client.setScreen(mainScreen);
+		}
+
+		while (toggleRenderKey.consumeClick()) {
+			renderingEnabled = !renderingEnabled;
 		}
 
 		if (BlockScanner.autoRescan && BlockScanner.autoRescanReady && client.player != null &&
@@ -104,6 +116,7 @@ public class BlockFinderClient {
 	@SubscribeEvent
 	public void renderLevel(RenderLevelStageEvent event) { // runs every frame
 		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+			if (!renderingEnabled) return;
 			Minecraft client = Minecraft.getInstance();
 
 			if (BlockScanner.foundBlocks != null) {
