@@ -413,12 +413,12 @@ public class menuScreen extends Screen {
                     // slight bigger than close 'x' itself
                     if (x >= closeX - 2 && x <= closeX + closeWidth + 2) {
                         activePool.remove(i);
+
                         if (selectedConfig == config) {
                             selectedConfig = null;
                         }
 
                         BlockScanner.remove(config.block);
-
                         return true;
                     }
 
@@ -560,7 +560,11 @@ public class menuScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        Minecraft client = Minecraft.getInstance();
+        int mouseX = (int) client.mouseHandler.getScaledXPos(client.getWindow());
+        int mouseY = (int) client.mouseHandler.getScaledYPos(client.getWindow());
+
         context.centeredText(this.font, Component.literal("Block Finder"), this.width / 2, 10, white);
 
         renderActivePool(context, mouseX, mouseY);
@@ -584,27 +588,27 @@ public class menuScreen extends Screen {
         radiusSizeBox.setVisible(usingSubmenu); // seen in submenu
         minYBox.setVisible(usingSubmenu);
         maxYBox.setVisible(usingSubmenu);
-        
+
         if (drawLinesCheckbox != null) {
-            drawLinesCheckbox.visible = usingSubmenu;
+            drawLinesCheckbox.setVisible(usingSubmenu);
         }
-        
+
         // these are hidden when submenu opens
         if (submitButton != null) {
-            submitButton.visible = !usingSubmenu;
+            submitButton.setVisible(!usingSubmenu);
         }
         if (clearButton != null) {
-            clearButton.visible = !usingSubmenu;
+            clearButton.setVisible(!usingSubmenu);
         }
 
         renderSubmenu(context);
 
         if (blockDropdown != null) {
-            blockDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
+            blockDropdown.extractRenderState(context);
         }
 
         blockDropdown.handleMouseDrag(mouseY);
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
     }
 }
