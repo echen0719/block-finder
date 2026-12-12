@@ -324,7 +324,7 @@ public class searchableDropdown extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         context.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), darkGray);
 
         String displayedText = ""; // for dropdown text
@@ -343,6 +343,8 @@ public class searchableDropdown extends AbstractWidget {
         }
 
         recalculateDimensions();
+        double mouseX = client.mouseHandler.getScaledXPos(client.getWindow());
+        double mouseY = client.mouseHandler.getScaledYPos(client.getWindow());
         renderDropdownItems(mouseX, mouseY);
         renderScrollBar(mouseX, mouseY);
     }

@@ -5,8 +5,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.io.File;
 import java.util.List;
@@ -117,10 +118,10 @@ public class BlockFinderClient implements ClientModInitializer {
 					} // prevents ConcurrentModificationException
 
 					if (!visiblePositions.isEmpty()) {
-						BlockDrawer.drawOutline(context.poseStack(), visiblePositions, config.color);
+						BlockDrawer.drawOutline(new PoseStack(), context.renderPass(), visiblePositions, config.color);
 
 						if (config.drawTracer) {
-							BlockDrawer.drawTracerLines(context.poseStack(), visiblePositions, config.color);
+							BlockDrawer.drawTracerLines(new PoseStack(), context.renderPass(), visiblePositions, config.color);
 						}
 					}
 				}
@@ -154,7 +155,7 @@ public class BlockFinderClient implements ClientModInitializer {
 	public static void showHUD() {
 		if (!hudRegistered) {
 			HudElementRegistry.addLast(
-				Identifier.fromNamespaceAndPath("blockfinder", "hud_info"), (context, deltaTracker) -> {
+				Identifier.fromNamespaceAndPath("blockfinder", "hud_info"), context -> {
 					HUDInfo.render(context, menuScreen.getActivePool());
 				}
 			);

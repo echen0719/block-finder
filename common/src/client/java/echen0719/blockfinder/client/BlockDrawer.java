@@ -2,24 +2,27 @@ package echen0719.blockfinder.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuData;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -38,13 +41,23 @@ public class BlockDrawer {
     private static Minecraft client = Minecraft.getInstance();
 
     private static final RenderPipeline seeThroughLines = RenderPipeline.builder(
-        RenderPipelines.LINES_SNIPPET).
+        RenderPipelines.GLOBALS_SNIPPET).
         withLocation(Identifier.fromNamespaceAndPath("blockfinder", "pipeline/see_through_lines")).
+        withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
+        withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
         withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH).
-        withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)). // needed for 26.3?
+        withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).
         withCull(false).withPrimitiveTopology(PrimitiveTopology.LINES).
+        withBindGroupLayout(BindGroupLayouts.PROJECTION). // necessary to prevent no bind group error
+        withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).
+        withBindGroupLayout(BindGroupLayouts.FOG).
+        withBindGroupLayout(BindGroupLayouts.GLOBALS).
         withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)
     ).build();
+
+    private static final RenderPassLayout renderPassLayout = RenderPassLayout.simple(
+        "blockfinder_render_pass", GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT
+    );
 
     public static RenderPipeline getSeeThroughLinesPipeline() {
         return seeThroughLines;
@@ -156,7 +169,7 @@ public class BlockDrawer {
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
 
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_outline", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+        "blockfinder_outline", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawOutline(matrices, renderPass, positions, color);
         }
         catch (Exception e) {
@@ -182,7 +195,7 @@ public class BlockDrawer {
 
             renderPass.setVertexBuffer(0, vertexBuffer.slice());
             renderPass.setIndexBuffer(indices.getBuffer(indexCount), indices.type());
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
 
             for (BlockPos position : positions) {
                 modelViewStack.pushMatrix();
@@ -214,7 +227,7 @@ public class BlockDrawer {
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
 
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_tracers", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+        "blockfinder_tracers", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawTracerLines(matrices, renderPass, positions, color);
         }
         catch (Exception e) {
@@ -243,7 +256,7 @@ public class BlockDrawer {
             
             renderPass.setVertexBuffer(0, tracerVertexBuffer.slice());
             renderPass.setIndexBuffer(indices.getBuffer(tracerIndexCount), indices.type());
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
             
             for (BlockPos position : positions) {
                 Vec3 targetPosition = Vec3.atCenterOf(position); // get center of block

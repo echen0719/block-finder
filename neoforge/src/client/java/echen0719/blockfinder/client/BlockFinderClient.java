@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import java.io.File;
@@ -21,7 +21,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent; // HUD
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent; // HUD
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
 import echen0719.blockfinder.screens.HUDInfo;
@@ -52,7 +52,7 @@ public class BlockFinderClient {
 		ClientHooks.setShowHUD(BlockFinderClient::showHUD);
         modEventBus.addListener(this::onInitializeClient);
 		modEventBus.addListener(this::registerKeys);
-		modEventBus.addListener((RegisterGuiLayersEvent event) -> showHUD(event));
+		modEventBus.addListener((RegisterHudLayersEvent event) -> showHUD(event));
 
 		NeoForge.EVENT_BUS.register(this);
     }
@@ -172,9 +172,9 @@ public class BlockFinderClient {
 		}
 	}
 
-	public static void showHUD(RegisterGuiLayersEvent event) {
+	public static void showHUD(RegisterHudLayersEvent event) {
 		if (!hudRegistered) {
-			event.registerAboveAll(Identifier.fromNamespaceAndPath(MOD_ID, "hud_info"), (graphics, deltaTracker) -> {
+			event.registerAboveAll(Identifier.fromNamespaceAndPath(MOD_ID, "hud_info"), graphics -> {
             	HUDInfo.render(graphics, menuScreen.getActivePool());
         	});
 
